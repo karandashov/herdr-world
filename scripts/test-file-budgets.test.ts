@@ -27,6 +27,12 @@ const unit = "scripts/example.test.ts",
 const browser = new Set([browserFile]);
 const policy = () => structuredClone(DEFAULT_BUDGETS);
 const noApproval = async () => null;
+const localEnv = {
+  ...process.env,
+  GITHUB_ACTIONS: undefined,
+  GITHUB_REPOSITORY: undefined,
+  GITHUB_RUN_ID: undefined,
+};
 const xml = (file: string, time: number) =>
   `<testsuites><testsuite file="${file}" time="${time}"><testcase file="${file}" name="case" time="0.1"/><testsuite name="nested" time="100"><testcase file="${file}" name="nested" time="100"/></testsuite></testsuite></testsuites>`;
 
@@ -147,6 +153,55 @@ test("forged approvals, wrong scope and stale amounts do not authorize a raise",
       21_000,
     ),
   ).toBe(true);
+});
+
+test("история запусков upstream и текущий запуск форка проверяются отдельно", () => {
+  const history = "https://github.com/IvoryHeart/herdr-world/actions/runs/42";
+  const fork = "karandashov/herdr-world";
+  const url = `https://github.com/${fork}/actions/runs/43`;
+  const current = { url, repository: fork, runId: "43" };
+  const table = (...sourceRuns: unknown[]) =>
+    JSON.stringify({ version: 1, sourceRuns, files: {} });
+  expect(parseTimings(table(history, url), current).sourceRuns).toEqual([
+    history,
+    url,
+  ]);
+  expect(
+    parseTimings(table(history), {
+      url: history,
+      repository: "IvoryHeart/herdr-world",
+      runId: "42",
+    }).sourceRuns,
+  ).toEqual([history]);
+  expect(() => parseTimings(table(url))).toThrow("Invalid timing source run");
+  expect(() => parseTimings(table(history), current)).toThrow(
+    "Invalid timing source run",
+  );
+  for (const bad of [
+    { ...current, url: history },
+    { ...current, runId: "44" },
+    { ...current, runId: undefined },
+    { ...current, repository: undefined },
+    { ...current, url: url + "?x=1" },
+    { ...current, url: url.replace("/43", "/0"), runId: "0" },
+    {
+      ...current,
+      url: url.replace(fork, "other/herdr-world"),
+      repository: "other/herdr-world",
+    },
+  ]) {
+    expect(() => parseTimings(table(history, bad.url), bad)).toThrow(
+      "Invalid timing source run",
+    );
+  }
+  for (const extra of [
+    [history],
+    url.replace("/43", "/44"),
+    history + "#fragment",
+  ])
+    expect(() => parseTimings(table(history, url, extra), current)).toThrow(
+      "Invalid timing source run",
+    );
 });
 
 test("observations require a real CI run reference and valid file times", () => {
@@ -357,6 +412,10 @@ test.each([false, true])(
         xml(browserFile, 7),
       );
       writeFileSync(join(current, "unit-1-of-4.xml"), xml(unit, 21));
+      const repository = rerun
+        ? "karandashov/herdr-world"
+        : "IvoryHeart/herdr-world";
+      const runUrl = `https://github.com/${repository}/actions/runs/43`;
       const run = Bun.spawnSync(
         [
           process.execPath,
@@ -366,12 +425,15 @@ test.each([false, true])(
           "--write",
           "observed.json",
           "--run-url",
-          "https://github.com/IvoryHeart/herdr-world/actions/runs/43",
+          runUrl,
         ],
         {
           cwd: root,
           env: {
-            ...process.env,
+            ...localEnv,
+            GITHUB_ACTIONS: "true",
+            GITHUB_REPOSITORY: repository,
+            GITHUB_RUN_ID: "43",
             HERDR_WORLD_RATCHET_TARGET: "HEAD",
             HERDR_CI_SELECTION: JSON.stringify({
               unit: [unit],
@@ -390,16 +452,15 @@ test.each([false, true])(
       expect(run.stderr.toString()).not.toContain(
         "missing current-run JUnit timing",
       );
-      expect(
-        JSON.parse(readFileSync(join(root, "observed.json"), "utf8")).files[
-          unit
-        ],
-      ).toBe(21_000);
-      expect(
-        JSON.parse(readFileSync(join(root, "observed.json"), "utf8")).files[
-          browserFile
-        ],
-      ).toBe(7000);
+      const observed = JSON.parse(
+        readFileSync(join(root, "observed.json"), "utf8"),
+      );
+      expect(observed.sourceRuns).toEqual([
+        "https://github.com/IvoryHeart/herdr-world/actions/runs/42",
+        runUrl,
+      ]);
+      expect(observed.files[unit]).toBe(21_000);
+      expect(observed.files[browserFile]).toBe(7000);
       expect(
         JSON.parse(
           readFileSync(join(root, "scripts/test-file-budgets.json"), "utf8"),
@@ -414,7 +475,7 @@ test.each([false, true])(
         {
           cwd: root,
           env: {
-            ...process.env,
+            ...localEnv,
             HERDR_WORLD_RATCHET_TARGET: "HEAD",
             HERDR_CI_SELECTION: JSON.stringify({
               unit: [unit],
@@ -504,7 +565,7 @@ test("real CLI passes a scoped run that selected no tests and stays closed other
         {
           cwd: root,
           env: {
-            ...process.env,
+            ...localEnv,
             HERDR_WORLD_RATCHET_TARGET: "HEAD",
             HERDR_CI_SELECTION: JSON.stringify(selection),
           },
@@ -680,7 +741,7 @@ test.each([false, true])(
           {
             cwd: root,
             env: {
-              ...process.env,
+              ...localEnv,
               HERDR_WORLD_RATCHET_TARGET: base,
               HERDR_CI_SELECTION: JSON.stringify({
                 full: false,
