@@ -61,7 +61,14 @@ export function parseBudgets(text: string): Budgets {
 }
 
 /** @internal Reject malformed or fabricated negative observations. */
-export function parseTimings(text: string): Timings {
+export function parseTimings(
+  text: string,
+  current?: {
+    url: string;
+    repository: string | undefined;
+    runId: string | undefined;
+  },
+): Timings {
   const value = JSON.parse(text) as Timings;
   assert(
     value.version === 1 &&
@@ -70,11 +77,25 @@ export function parseTimings(text: string): Timings {
       value.files,
     "Invalid test-file timings",
   );
+  // Только новый отчёт CI может добавить ссылку на текущий запуск форка.
+  if (current) {
+    const { url, repository, runId } = current;
+    assert(
+      (repository === "IvoryHeart/herdr-world" ||
+        repository === "karandashov/herdr-world") &&
+        runId &&
+        /^[1-9]\d*$/.test(runId) &&
+        url === `https://github.com/${repository}/actions/runs/${runId}` &&
+        value.sourceRuns.includes(url),
+      "Invalid timing source run",
+    );
+  }
+  const upstream =
+    /^https:\/\/github\.com\/IvoryHeart\/herdr-world\/actions\/runs\/[1-9]\d*$/;
   assert(
-    value.sourceRuns.every((run) =>
-      /^https:\/\/github\.com\/IvoryHeart\/herdr-world\/actions\/runs\/[1-9]\d*$/.test(
-        run,
-      ),
+    value.sourceRuns.every(
+      (run) =>
+        typeof run === "string" && (upstream.test(run) || run === current?.url),
     ),
     "Invalid timing source run",
   );

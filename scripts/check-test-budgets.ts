@@ -125,6 +125,13 @@ if (import.meta.main) {
             ),
           ),
         }),
+        observed && process.env.GITHUB_ACTIONS === "true"
+          ? {
+              url: run,
+              repository: process.env.GITHUB_REPOSITORY,
+              runId: process.env.GITHUB_RUN_ID,
+            }
+          : undefined,
       );
       writeFileSync(
         values("--write")[0] || TIMINGS,
