@@ -6,8 +6,6 @@ on:
       release_as:
         description: Optional version override, for example 0.3.8-rc.1
         type: string
-  schedule:
-    - cron: "27 6 * * 1"
 
 permissions:
   contents: write

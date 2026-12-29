@@ -46,9 +46,9 @@ test("live audit blocks the protected delivery result, release publication and P
   }
 });
 
-test("daily main audit queues issues even on advisory failure, with no write token in audit", async () => {
+test("manual main audit queues issues even on advisory failure, with no write token in audit", async () => {
   const workflow = await yaml(".github/workflows/dependency-security.yml");
-  expect(workflow.on.schedule).toHaveLength(1);
+  expect(workflow.on).not.toHaveProperty("schedule");
   expect(workflow.permissions).toEqual({ contents: "read" });
   expect(workflow.jobs.queue.if).toContain("always()");
   expect(workflow.jobs.queue.if).toContain("refs/heads/main");

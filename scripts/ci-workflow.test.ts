@@ -463,7 +463,7 @@ test("combined runner evidence is retained after every lane and required by Deli
   });
 });
 
-test("flaky reporting uses only a daily schedule or manual default-branch run", async () => {
+test("flaky reporting runs only on manual dispatch", async () => {
   const tracker = Bun.YAML.parse(
     await Bun.file(".github/workflows/flaky-tests.yml").text(),
   ) as {
@@ -473,11 +473,8 @@ test("flaky reporting uses only a daily schedule or manual default-branch run", 
     permissions: Record<string, string>;
     concurrency: unknown;
   };
-  expect(Object.keys(tracker.on).sort()).toEqual([
-    "schedule",
-    "workflow_dispatch",
-  ]);
-  expect(tracker.on.schedule).toEqual([{ cron: "17 4 * * *" }]);
+  expect(Object.keys(tracker.on).sort()).toEqual(["workflow_dispatch"]);
+  expect(tracker.on).not.toHaveProperty("schedule");
   expect(tracker.name).toBe("Daily flaky tests");
   expect(Object.keys(tracker.jobs)).toEqual(["report"]);
   expect(tracker.permissions).toEqual({
@@ -1139,11 +1136,10 @@ test("the latency trend measures the trend suites on quiet runners and reports w
   expect(Object.keys(trend.on).sort()).toEqual([
     "pull_request",
     "push",
-    "schedule",
     "workflow_dispatch",
   ]);
   expect(trend.permissions).toEqual({ contents: "read", actions: "read" });
-  // PR and main pushes measure browser inputs; nightly runs remain unfiltered.
+  // PR and main pushes measure browser inputs; manual runs remain unfiltered.
   const push = trend.on.push as { branches: string[]; paths: string[] };
   expect(push.branches).toEqual(["main"]);
   for (const path of [
@@ -1160,7 +1156,7 @@ test("the latency trend measures the trend suites on quiet runners and reports w
   expect(trend.on.pull_request).toMatchObject({
     types: ["labeled", "synchronize"],
   });
-  expect(trend.on.schedule).toEqual([{ cron: "53 3 * * *" }]);
+  expect(trend.on).not.toHaveProperty("schedule");
   const measure = trend.jobs.measure!;
   expect(measure["runs-on"]).toBe("ubuntu-24.04");
   expect(

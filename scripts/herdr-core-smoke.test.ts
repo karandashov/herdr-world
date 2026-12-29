@@ -210,7 +210,7 @@ linux(
   },
 );
 
-test("manual and daily smoke is an unpinned signal with retained evidence", async () => {
+test("manual smoke is an unpinned signal with retained evidence", async () => {
   const workflow = Bun.YAML.parse(
     await Bun.file(
       new URL("../.github/workflows/herdr-core-smoke.yml", import.meta.url),
@@ -227,7 +227,7 @@ test("manual and daily smoke is an unpinned signal with retained evidence", asyn
     >;
   };
   expect(workflow.on).toHaveProperty("workflow_dispatch");
-  expect(workflow.on).toHaveProperty("schedule");
+  expect(workflow.on).not.toHaveProperty("schedule");
   expect(workflow.on).not.toHaveProperty("pull_request");
   expect(workflow.permissions).toEqual({ contents: "read" });
   const job = workflow.jobs.smoke!;

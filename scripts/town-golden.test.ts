@@ -127,7 +127,6 @@ test("the report runs automatically, stays advisory and retains diagnostics", as
   expect(Object.keys(workflow.on).sort()).toEqual([
     "pull_request",
     "push",
-    "schedule",
     "workflow_dispatch",
   ]);
   expect(workflow.jobs.report.if).toBeUndefined();

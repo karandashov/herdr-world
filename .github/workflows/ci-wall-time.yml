@@ -1,8 +1,6 @@
 name: Daily CI wall time
 
 on:
-  schedule:
-    - cron: '31 4 * * *'
   workflow_dispatch:
 
 permissions:

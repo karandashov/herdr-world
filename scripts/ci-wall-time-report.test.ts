@@ -228,18 +228,15 @@ test("untrusted markers do not hijack the issue, and identical daily data makes 
   expect(writes).toEqual([]);
 });
 
-test("daily workflow stays advisory and has no PR, push or workflow-run trigger", () => {
+test("manual workflow stays advisory and has no PR, push or workflow-run trigger", () => {
   const workflow = Bun.YAML.parse(
     readFileSync(
       new URL("../.github/workflows/ci-wall-time.yml", import.meta.url),
       "utf8",
     ),
   ) as any;
-  expect(Object.keys(workflow.on).sort()).toEqual([
-    "schedule",
-    "workflow_dispatch",
-  ]);
-  expect(workflow.on.schedule).toHaveLength(1);
+  expect(Object.keys(workflow.on).sort()).toEqual(["workflow_dispatch"]);
+  expect(workflow.on).not.toHaveProperty("schedule");
   expect(workflow.permissions).toEqual({
     contents: "read",
     actions: "read",

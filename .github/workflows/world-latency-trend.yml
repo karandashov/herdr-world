@@ -65,8 +65,6 @@ on:
             - scripts/test-chrome.ts
             - scripts/run-performance-tests.ts
             - .github/workflows/world-latency-trend.yml
-    schedule:
-        - cron: "53 3 * * *"
     workflow_dispatch:
 
 permissions:
