@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
     paths: ['**/package.json', '**/*lock*', 'security/**', 'scripts/dependency-security*', '.github/workflows/dependency-security.yml']
-  schedule:
-    - cron: '23 7 * * *'
   workflow_dispatch:
     inputs:
       demo_vulnerable:

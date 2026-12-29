@@ -341,7 +341,7 @@ async function workflow(name: string): Promise<Workflow> {
 describe("GitHub/local authority boundaries", () => {
   test("hosted detection queues work without a model or OpenAI credentials", async () => {
     const syncWorkflow = await workflow("upstream-sync");
-    expect(syncWorkflow.on.schedule).toEqual([{ cron: "17 * * * *" }]);
+    expect(syncWorkflow.on).not.toHaveProperty("schedule");
     expect(syncWorkflow.concurrency["cancel-in-progress"]).toBe(false);
     expect(Object.keys(syncWorkflow.jobs)).toEqual(["detect"]);
     for (const name of [

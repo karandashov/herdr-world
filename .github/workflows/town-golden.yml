@@ -30,8 +30,6 @@ on:
             - "package.json"
             - "bun.lock"
             - ".github/workflows/town-golden.yml"
-    schedule:
-        - cron: "43 3 * * *"
     push:
         branches: [main]
         paths:

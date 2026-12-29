@@ -2,8 +2,6 @@ name: Herdr-core release smoke
 
 on:
     workflow_dispatch:
-    schedule:
-        - cron: "37 6 * * *"
 
 # A drift signal, separate from required offline Delivery checks. Schedules run
 # the default branch after merge; dispatch can select a candidate branch.
